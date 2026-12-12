@@ -108,6 +108,12 @@ export function Empty({ icon: Icon, title, children }) {
 export function Sheet({ open, onClose, title, children, footer, size }) {
   const id = useId();
   const ref = useRef(null);
+  // Callers pass a new onClose on every render. Keep the latest in a ref so typing doesn't re-run
+  // the effect below, which would move focus back to the first field after each keystroke.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement;
@@ -115,7 +121,7 @@ export function Sheet({ open, onClose, title, children, footer, size }) {
     const first = el?.querySelector('[data-autofocus]') || el?.querySelector('input, textarea, select, button:not(.sheet-close)');
     first?.focus();
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
       if (e.key === 'Tab' && el) {
         const f = [...el.querySelectorAll('button, input, textarea, select, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
         if (!f.length) return;
@@ -135,7 +141,7 @@ export function Sheet({ open, onClose, title, children, footer, size }) {
       document.body.classList.remove('no-scroll');
       before?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
